@@ -5,7 +5,10 @@ OBJFMT=		pei-i386
 
 EXTRA_SOURCES=	efibootia32.c startprog32.S multiboot32.S
 
-CPUFLAGS=	-march=i686 -mtune=i686
+# Intel Quark X1000 (Galileo) runs 32-bit UEFI but has no CMOV,
+# and -march=i686 makes gcc emit it.
+#CPUFLAGS=	-march=i686 -mtune=i686
+CPUFLAGS=	-march=i486 -mtune=i486
 GNUEFIARCH=	ia32
 LIBKERN_ARCH=	i386
 LIBGNUEFI_ARCH=	i386

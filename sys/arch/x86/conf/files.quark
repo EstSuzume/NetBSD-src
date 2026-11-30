@@ -1,0 +1,4 @@
+file	arch/x86/pci/quark_imr.c	pchb
+
+attach	awge at pci with dwc_gmac_pci
+file	dev/pci/if_dwc_gmac_pci.c	dwc_gmac_pci

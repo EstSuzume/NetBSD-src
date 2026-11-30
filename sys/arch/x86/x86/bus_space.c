@@ -47,6 +47,14 @@ __KERNEL_RCSID(0, "$NetBSD: bus_space.c,v 1.47 2022/07/17 08:33:48 riastradh Exp
 #include <machine/pio.h>
 #include <machine/isa_machdep.h>
 
+#ifdef X86_EARLY_MMIO
+#if defined(XENPV) || !defined(__i386__)
+#error X86_EARLY_MMIO is only implemented for i386 init386()
+#endif
+#include <machine/pte.h>
+#include <machine/pmap_private.h>
+#endif
+
 #ifdef XEN
 #include <xen/hypervisor.h>
 #endif
@@ -112,9 +120,50 @@ x86_bus_space_is_mem(bus_space_tag_t t)
 	return t->bst_type == X86_BUS_SPACE_MEM;
 }
 
+#ifdef X86_EARLY_MMIO
+/*
+ * Early MMIO window addresses the issue that, because
+ * consinit() runs before pmap_bootstrap() and uvm_init(),
+ * Intel Quark X1000 HS-UART as a console located behind
+ * the PCI memory BAR cannot be mapped using uvm_km_alloc().
+ */
+static vaddr_t x86_early_mmio_va;
+static int x86_early_mmio_npages;
+
+static int
+x86_early_mem_add_mapping(paddr_t pa, paddr_t endpa, u_int pmapflags,
+    vaddr_t *svap)
+{
+	vaddr_t va, sva;
+	pt_entry_t bits;
+	int npages;
+
+	npages = atop(endpa - pa);
+	if (npages > x86_early_mmio_npages)
+		return ENOMEM;
+	sva = x86_early_mmio_va;
+	x86_early_mmio_va += ptoa(npages);
+	x86_early_mmio_npages -= npages;
+
+	bits = PTE_P | PTE_W;
+	if (pmapflags != 0)	/* PMAP_NOCACHE or PMAP_WRITE_COMBINE */
+		bits |= PTE_PCD | PTE_PWT;
+	for (va = sva; pa != endpa; pa += PAGE_SIZE, va += PAGE_SIZE) {
+		pmap_pte_set(kvtopte(va), pmap_pa2pte(pa) | bits);
+		pmap_update_pg(va);
+	}
+	*svap = sva;
+	return 0;
+}
+#endif /* X86_EARLY_MMIO */
+
 void
 x86_bus_space_init(void)
 {
+#ifdef X86_EARLY_MMIO
+	x86_early_mmio_va = (vaddr_t)atdevbase + IOM_SIZE;
+	x86_early_mmio_npages = X86_EARLY_MMIO_NPAGES;
+#endif
 	/*
 	 * Initialize the I/O port and I/O mem extent maps.
 	 * Note: we don't have to check the return value since
@@ -451,6 +500,19 @@ x86_mem_add_mapping(bus_addr_t bpa, bus_size_t size,
 	} else
 #endif	/* XENPV */
 	{
+#ifdef X86_EARLY_MMIO
+		if (__predict_false(kernel_map == NULL)) {
+			/* Before uvm_init(): consinit() mapping a console. */
+			int error;
+
+			error = x86_early_mem_add_mapping(pa, endpa, pmapflags,
+			    &sva);
+			if (error)
+				return error;
+			*bshp = (bus_space_handle_t)(sva + (bpa & PGOFSET));
+			return 0;
+		}
+#endif
 		sva = uvm_km_alloc(kernel_map, endpa - pa, 0,
 		    UVM_KMF_VAONLY | UVM_KMF_NOWAIT);
 		if (sva == 0)

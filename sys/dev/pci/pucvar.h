@@ -84,6 +84,10 @@ struct puc_device_description {
 #define PUC_PORT_USR1	PUC_COM_FLAG1
 #define PUC_PORT_USR2	PUC_COM_FLAG2
 #define PUC_PORT_USR3	PUC_COM_FLAG3
+/* DesignWare APB UART: needs the busy-detect handling of COM_TYPE_DW_APB */
+#define	PUC_COM_DW_APB	PUC_COM_FLAG4
+/* 32-bit registers at a 4-byte stride (Intel Quark X1000 HS-UART) */
+#define	PUC_COM_MMIO32	PUC_COM_FLAG5
 
 /* Flags for PUC_PORT_TYPE_LPT */
 /* none currently */

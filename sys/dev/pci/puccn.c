@@ -81,6 +81,10 @@ static int puccnflags;
 static bus_addr_t pucgdbbase;
 #endif
 
+#if defined(PUC_CNDEV) != defined(PUC_CNFUNC)
+#error PUC_CNDEV and PUC_CNFUNC must be defined together
+#endif
+
 /*
  * Static dev/func variables allow pucprobe to be called multiple times,
  * resuming the search where it left off, never retrying the same adaptor.
@@ -121,6 +125,10 @@ pucprobe_doit(struct consdev *cn)
 		}
 resume_scan:
 		for (; func < nfunctions; func++)  {
+#if defined(PUC_CNDEV) && defined(PUC_CNFUNC)
+			if (dev != PUC_CNDEV || func != PUC_CNFUNC)
+				continue;
+#endif
 			pa.pa_tag = pci_make_tag(pa.pa_pc, bus, dev, func);
 			reg = pci_conf_read(pa.pa_pc, pa.pa_tag,
 			    PCI_CLASS_REG);
@@ -177,7 +185,11 @@ resume_scan:
 			puctag = pa.pa_iot;
 			base = PCI_MAPREG_IO_ADDR(base);
 		}
-#if 0 /* For MMIO device */
+#ifdef INTEL_QUARK
+		/*
+		 * Memory BAR: on x86 the console mapping happens before
+		 * pmap_bootstrap(), which needs X86_EARLY_MMIO.
+		 */
 		else {
 			puctag = pa.pa_memt;
 			base = PCI_MAPREG_MEM_ADDR(base);
@@ -238,6 +250,17 @@ puc_cninit(struct consdev *cn)
 	if (puccnbase == 0)
 		return -1;
 
+#ifdef INTEL_QUARK
+	if (puccnflags & PUC_COM_MMIO32) {
+		struct com_regs regs;
+
+		com_init_regs_stride_width(&regs, puctag, 0, puccnbase, 2, 4);
+		return comcnattach1(&regs, CONSPEED,
+		    puccnflags & PUC_COM_CLOCKMASK,
+		    (puccnflags & PUC_COM_DW_APB) ? COM_TYPE_DW_APB :
+		    COM_TYPE_NORMAL, CONMODE);
+	}
+#endif
 	return comcnattach(puctag, puccnbase, CONSPEED,
 	    puccnflags & PUC_COM_CLOCKMASK, COM_TYPE_NORMAL,
 	    CONMODE);

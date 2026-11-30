@@ -1375,7 +1375,7 @@ init386(paddr_t first_avail)
 	 * Call pmap initialization to make new kernel address space.
 	 * We must do this before loading pages into the VM system.
 	 */
-	pmap_bootstrap((vaddr_t)atdevbase + IOM_SIZE);
+	pmap_bootstrap((vaddr_t)atdevbase + IOM_SIZE + X86_EARLY_MMIO_SIZE);
 
 	/*
 	 * Initialize RNG to get entropy ASAP either from CPU

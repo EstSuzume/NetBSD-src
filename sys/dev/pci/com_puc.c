@@ -103,8 +103,23 @@ com_puc_attach(device_t parent, device_t self, void *aux)
 		aprint_normal(" (%s-compatible)", serialtype[iface]);
 	aprint_normal(": ");
 
+#ifdef INTEL_QUARK
+	if (aa->flags & PUC_COM_MMIO32)
+		com_init_regs_stride_width(&sc->sc_regs, aa->t, aa->h, aa->a,
+		    2, 4);
+	else
+#endif
 	com_init_regs(&sc->sc_regs, aa->t, aa->h, aa->a);
 	sc->sc_frequency = aa->flags & PUC_COM_CLOCKMASK;
+#ifdef INTEL_QUARK
+	/*
+	 * A DesignWare UART ignores LCR writes while it is busy and raises
+	 * a busy-detect interrupt (IIR 0x7) instead, which a plain 16550
+	 * driver never acknowledges. COM_TYPE_DW_APB handles it.
+	 */
+	if (aa->flags & PUC_COM_DW_APB)
+		sc->sc_type = COM_TYPE_DW_APB;
+#endif
 
 	if (!aa->poll) {
 		intrstr = pci_intr_string(aa->pc, aa->intrhandle, intrbuf,

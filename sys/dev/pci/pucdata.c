@@ -2912,7 +2912,12 @@ const struct puc_device_description puc_devices[] = {
 	    {	PCI_VENDOR_INTEL, PCI_PRODUCT_INTEL_X1000_HS_UART, 0, 0 },
 	    {	0xffff,	0xffff,	0,	0	},
 	    {
+#ifdef INTEL_QUARK
+		{ PUC_PORT_TYPE_COM, PCI_BAR0, 0x00,
+		    44236800 | PUC_COM_MMIO32 | PUC_COM_DW_APB },
+#else
 		{ PUC_PORT_TYPE_COM, PCI_BAR0, 0x00, 44236800 },
+#endif
 	    },
 	},
 

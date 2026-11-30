@@ -797,12 +797,27 @@ efi_runtime_init(void)
 	return;
 
 fail:	/*
-	 * On failure, deactivate and destroy efi_runtime_pmap -- no
-	 * runtime services.
+	 * On failure, remove the mappings entered so far (descriptors
+	 * before the offending one), then deactivate and destroy
+	 * efi_runtime_pmap -- no runtime services.
 	 */
+	while (i-- > 0) {
+		struct efi_md *md = (void *)(efimm->memmap + efimm->size * i);
+		vaddr_t va;
+
+		if ((md->md_attr & EFI_MD_ATTR_RT) == 0)
+			continue;
+		va = md->md_virt;
+		if (va == 0)
+			va = md->md_phys;
+		pmap_remove(efi_runtime_pmap, va,
+		    va + (vaddr_t)md->md_pages * PAGE_SIZE);
+	}
+	pmap_update(efi_runtime_pmap);
 	pmap_deactivate_sync(efi_runtime_pmap, cookie);
 	pmap_destroy(efi_runtime_pmap);
 	efi_runtime_pmap = NULL;
+	aprint_verbose("efi: runtime services disabled\n");
 	/*
 	 * efi_rt is all zero, so will lead to EFI_UNSUPPORTED even if
 	 * used outside efi_runtime_ops (which is now not registered)

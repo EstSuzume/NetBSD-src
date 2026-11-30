@@ -211,6 +211,16 @@ extern struct x86_bus_dma_tag isa_bus_dma_tag;
 extern vaddr_t atdevbase;         /* kernel virtual address of "hole" */
 
 /*
+ * for Intel Quark X1000
+ */
+#ifdef X86_EARLY_MMIO
+#define	X86_EARLY_MMIO_NPAGES	2
+#define	X86_EARLY_MMIO_SIZE	(X86_EARLY_MMIO_NPAGES * PAGE_SIZE)
+#else
+#define	X86_EARLY_MMIO_SIZE	0
+#endif
+
+/*
  * Given a kernel virtual address for some location
  * in the "hole" I/O space, return a physical address.
  */

@@ -49,6 +49,10 @@ __KERNEL_RCSID(0, "$NetBSD: pchb.c,v 1.37 2021/08/07 16:19:08 thorpej Exp $");
 
 #include <arch/x86/pci/pchbvar.h>
 
+#ifdef INTEL_QUARK
+void quark_imr_init(device_t, const struct pci_attach_args *);
+#endif
+
 #define PCISET_BRIDGETYPE_MASK	0x3
 #define PCISET_TYPE_COMPAT	0x1
 #define PCISET_TYPE_AUX		0x2
@@ -235,6 +239,12 @@ pchbattach(device_t parent, device_t self, void *aux)
 		break;
 	case PCI_VENDOR_INTEL:
 		switch (PCI_PRODUCT(pa->pa_id)) {
+#ifdef INTEL_QUARK
+		case PCI_PRODUCT_INTEL_X1000_HB:
+			/* Report and tear down the firmware's IMRs before any DMA. */
+			quark_imr_init(self, pa);
+			break;
+#endif
 		case PCI_PRODUCT_INTEL_82452_PB:
 			bcreg = pci_conf_read(pa->pa_pc, pa->pa_tag, 0x40);
 			pbnum = PCISET_BRIDGE_NUMBER(bcreg);

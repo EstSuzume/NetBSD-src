@@ -1,0 +1,27 @@
+#	GALILEO -- Intel Galileo Gen 1 (Quark SoC X1000)
+
+include 	"arch/i386/conf/GENERIC"
+
+# INTEL_QUARK     puc MMIO32 UART, memory-BAR puc console, sdhc HS bit quirk,
+#                 pchb IMR teardown
+options		INTEL_QUARK
+
+# X86_EARLY_MMIO  map the puc console before pmap_bootstrap() (i386 only)
+options		X86_EARLY_MMIO
+
+# PUC_CNDEV/PUC_CNFUNC  console UART selection:
+#   UART1 3.5mm RS-232 jack     (PCI 00:14.5)
+#   UART0 Aruduino header D0/D1 (PCI 00:14.1)
+options		PUC_CNDEV=0x14,PUC_CNFUNC=5
+
+options		CONSDEVNAME="\"com\"",CONSPEED=115200
+options		PUC_CNAUTO
+
+# The firmware's _PSS AML is broken.
+# (12x "failed to add P-state: AE_BAD_DECIMAL_CONSTANT")
+no acpicpu* at cpu?
+
+include 	"arch/x86/conf/files.quark"
+
+# Quark X1000 10/100 Ethernet MAC (DesignWare GMAC)
+awge*	at pci? dev ? function ?

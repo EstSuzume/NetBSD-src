@@ -1,0 +1,23 @@
+#
+# Configuration info for Microchip PolarFire SoC and PIC64GX
+#
+
+device	mpfsclkcfg: fdt_clock
+attach	mpfsclkcfg at fdt with mpfs_clkcfg
+file	arch/riscv/microchip/mpfs_clkcfg.c		mpfs_clkcfg
+
+attach	sdhc at fdt with cdns_sdhc_fdt
+file	dev/fdt/cdns_sdhc_fdt.c				cdns_sdhc_fdt
+
+device	cad: ether, ifnet, arp, mii
+attach	cad at fdt
+file	dev/fdt/if_cad.c				cad
+defflag	opt_cad.h	CAD_DEBUG
+
+device	mpfsgpio: fdt_clock, fdt_gpio, gpiobus
+attach	mpfsgpio at fdt with mpfs_gpio
+file	arch/riscv/microchip/mpfs_gpio.c		mpfs_gpio
+
+device	mpfsi2c: fdt_clock, fdt_i2c, i2cbus, i2cexec
+attach	mpfsi2c at fdt with mpfs_i2c
+file	arch/riscv/microchip/mpfs_i2c.c			mpfs_i2c

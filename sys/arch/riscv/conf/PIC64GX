@@ -1,0 +1,16 @@
+#
+#	PIC64GX -- Microchip PIC64GX1000 (PIC64GX Curiosity Kit)
+#
+
+include	"arch/riscv/conf/GENERIC64"
+include	"arch/riscv/microchip/files.microchip"
+
+mpfsclkcfg* 	at fdt? pass 2		# MSS clock configuration
+sdhc* 		at fdt?			# Cadence SD4HC
+cad* 		at fdt?			# Cadence GEM Ethernet
+ciphy* 		at mii? phy ?		# Cicada/Vitesse PHYs (VSC8221)
+mpfsgpio* 	at fdt?			# MSS GPIO0-2 (gpio* at gpiobus? from GENERIC64)
+mpfsi2c* 	at fdt?			# MSS I2C0/I2C1 (CoreI2C)
+iic* 		at mpfsi2c?
+
+options		RISCV_EAGER_FPU

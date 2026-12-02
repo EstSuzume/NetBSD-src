@@ -35,10 +35,23 @@
 #include <sys/lwp.h>
 #include <sys/userret.h>
 
+#ifdef RISCV_EAGER_FPU
+#include <riscv/locore.h>
+#include <riscv/sysreg.h>
+#endif
+
 static inline void
 userret(struct lwp *l)
 {
 	mi_userret(l);
+
+#ifdef RISCV_EAGER_FPU
+	/*
+	 * Make the FPU usable before returning to user mode.
+	 */
+	if (__SHIFTOUT(l->l_md.md_utf->tf_sr, SR_FS) == SR_FS_OFF)
+		fpu_load();
+#endif
 }
 
 #endif /* _RISCV_USERRET_H_ */
